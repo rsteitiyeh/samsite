@@ -1,0 +1,44 @@
+# Copy this file to .github/workflows/ai-brief.yml to activate the routine.
+# GitHub requires 'workflows' write permission which must be granted manually.
+
+name: AI Brief
+
+on:
+  schedule:
+    # Midday run -- 13:00 Asia/Amman (UTC+3)
+    - cron: "0 10 * * *"
+    # Evening run -- 19:00 Asia/Amman (UTC+3)
+    - cron: "0 16 * * *"
+  workflow_dispatch:
+    inputs:
+      force_slot:
+        description: "Override slot (midday | evening). Leave blank to auto-detect."
+        required: false
+        default: ""
+
+jobs:
+  ai-brief:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install anthropic requests
+
+      - name: Run AI Brief agent
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          BRAVE_API_KEY: ${{ secrets.BRAVE_API_KEY }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          RECIPIENT_EMAIL: "rami@trilot.com"
+          FORCE_SLOT: ${{ inputs.force_slot }}
+        run: python scripts/ai_brief.py
