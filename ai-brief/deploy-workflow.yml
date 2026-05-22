@@ -1,0 +1,39 @@
+name: Deploy AI Brief Worker
+
+on:
+  push:
+    paths:
+      - 'ai-brief/**'
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      trigger_run:
+        description: "Also trigger a manual midday test run after deploy? (yes/no)"
+        required: false
+        default: "no"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Deploy Cloudflare Worker
+        working-directory: ai-brief
+        run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Trigger manual midday test run
+        if: ${{ github.event.inputs.trigger_run == 'yes' }}
+        run: |
+          curl -s -X POST \
+            "https://ai-brief.$(echo '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}' | head -c8).workers.dev/run?slot=midday" \
+            -H "Authorization: Bearer ${{ secrets.AI_BRIEF_RUN_SECRET }}" \
+            --fail-with-body
