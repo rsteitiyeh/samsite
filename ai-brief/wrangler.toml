@@ -1,0 +1,17 @@
+name = "ai-brief"
+main = "src/index.js"
+compatibility_date = "2025-08-01"
+
+# Asia/Amman = UTC+3 year-round (no DST)
+# 13:00 Amman = 10:00 UTC  →  "0 10 * * *"
+# 19:00 Amman = 16:00 UTC  →  "0 16 * * *"
+[triggers]
+crons = ["0 10 * * *", "0 16 * * *"]
+
+# ── Secrets (set via Cloudflare dashboard or CLI) ──────────────────────────
+# wrangler secret put ANTHROPIC_API_KEY  --name ai-brief
+# wrangler secret put GMAIL_CLIENT_ID    --name ai-brief
+# wrangler secret put GMAIL_CLIENT_SECRET --name ai-brief
+# wrangler secret put GMAIL_REFRESH_TOKEN --name ai-brief
+# wrangler secret put SENDER_EMAIL        --name ai-brief   (e.g. you@gmail.com)
+# wrangler secret put RUN_SECRET          --name ai-brief   (any random string for POST /run auth)
