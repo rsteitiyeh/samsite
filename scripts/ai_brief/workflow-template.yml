@@ -1,0 +1,48 @@
+# Copy this file to .github/workflows/ai-brief.yml to activate the routine.
+#
+# Required GitHub repository secrets (Settings > Secrets and variables > Actions):
+#   ANTHROPIC_API_KEY  — https://console.anthropic.com/settings/keys
+#   SERPER_API_KEY     — https://serper.dev  (free tier: 2 500 queries/mo)
+#   GMAIL_USER         — your Gmail address (e.g. you@gmail.com)
+#   GMAIL_APP_PASSWORD — Gmail App Password (Google Account > Security > App passwords)
+#
+# The workflow runs automatically at 13:00 and 19:00 Asia/Amman every day.
+# You can also trigger it manually via Actions > AI Brief > Run workflow.
+
+name: AI Brief
+
+on:
+  schedule:
+    # Midday run: 13:00 Asia/Amman = 10:00 UTC
+    - cron: '0 10 * * *'
+    # Evening run: 19:00 Asia/Amman = 16:00 UTC
+    - cron: '0 16 * * *'
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: 'Force slot (midday | evening | auto)'
+        required: false
+        default: 'auto'
+
+jobs:
+  run-brief:
+    name: Run AI Brief
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install anthropic requests pytz
+
+      - name: Run AI Brief agent
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SERPER_API_KEY: ${{ secrets.SERPER_API_KEY }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          SLOT_OVERRIDE: ${{ inputs.slot || 'auto' }}
+        run: python scripts/ai_brief/agent.py
