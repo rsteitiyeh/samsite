@@ -1,0 +1,45 @@
+name: AI Brief
+
+# Two schedule triggers:
+#   Midday run  — 13:00 Asia/Amman (UTC+3) → 10:00 UTC
+#   Evening run — 19:00 Asia/Amman (UTC+3) → 16:00 UTC
+#
+# Manual dispatch lets you test with an optional slot override.
+
+on:
+  schedule:
+    - cron: "0 10 * * *"   # Midday run  (13:00 Amman / UTC+3)
+    - cron: "0 16 * * *"   # Evening run (19:00 Amman / UTC+3)
+  workflow_dispatch:
+    inputs:
+      run_slot:
+        description: "Slot override: midday or evening (leave blank for auto-detect)"
+        required: false
+        default: ""
+
+jobs:
+  ai-brief:
+    name: Compile and send AI Brief
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install anthropic pytz requests
+
+      - name: Run AI Brief agent
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          TO_EMAIL: "rami@trilot.com"
+          RUN_SLOT_OVERRIDE: ${{ github.event.inputs.run_slot }}
+        run: python scripts/ai_brief.py
