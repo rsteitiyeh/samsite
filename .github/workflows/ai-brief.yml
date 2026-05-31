@@ -1,0 +1,39 @@
+name: AI Brief
+
+on:
+  schedule:
+    # Midday run: 13:00 Asia/Amman (UTC+3) = 10:00 UTC
+    - cron: '0 10 * * *'
+    # Evening run: 19:00 Asia/Amman (UTC+3) = 16:00 UTC
+    - cron: '0 16 * * *'
+  workflow_dispatch:
+    inputs:
+      run_slot:
+        description: 'Force run slot (midday or evening). Leave blank for auto-detect.'
+        required: false
+        default: ''
+
+jobs:
+  ai-brief:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install anthropic==0.40.0 google-api-python-client google-auth-httplib2 google-auth-oauthlib
+
+      - name: Run AI Brief
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GMAIL_SENDER: ${{ secrets.GMAIL_SENDER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          FORCE_RUN_SLOT: ${{ github.event.inputs.run_slot }}
+        run: python scripts/ai_brief.py
