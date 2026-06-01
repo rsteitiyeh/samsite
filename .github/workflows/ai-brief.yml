@@ -1,0 +1,46 @@
+name: AI Brief
+
+on:
+  # Midday run  — 13:00 Asia/Amman (UTC+3) = 10:00 UTC
+  # Evening run — 19:00 Asia/Amman (UTC+3) = 16:00 UTC
+  schedule:
+    - cron: '0 10 * * *'
+    - cron: '0 16 * * *'
+
+  # Manual trigger — lets you test immediately and force a specific slot
+  workflow_dispatch:
+    inputs:
+      slot_override:
+        description: 'Force run slot (MIDDAY or EVENING)'
+        required: false
+        default: 'MIDDAY'
+        type: choice
+        options:
+          - MIDDAY
+          - EVENING
+
+jobs:
+  ai-brief:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install --quiet anthropic duckduckgo-search
+
+      - name: Run AI Brief
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GMAIL_FROM:        ${{ secrets.GMAIL_FROM }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          # Populated only on manual runs; empty string on scheduled runs
+          SLOT_OVERRIDE:     ${{ github.event.inputs.slot_override }}
+        run: python scripts/ai_brief.py
